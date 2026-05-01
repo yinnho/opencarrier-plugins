@@ -1,0 +1,63 @@
+name: Build Plugin
+
+on:
+  push:
+    tags: ["*-v*"]  # e.g. wecom-v1.0.0
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: Plugin directory name (e.g. wecom)
+        required: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            ext: .so
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            ext: .dylib
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Determine plugin name
+        id: plugin
+        run: |
+          if [ -n "${{ github.event.inputs.plugin }}" ]; then
+            echo "name=${{ github.event.inputs.plugin }}" >> "$GITHUB_OUTPUT"
+          else
+            # 从 tag 解析: wecom-v1.0.0 → wecom
+            TAG="${GITHUB_REF#refs/tags/}"
+            PLUGIN="${TAG%-v*}"
+            echo "name=$PLUGIN" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        working-directory: ${{ steps.plugin.outputs.name }}
+        run: cargo build --release
+
+      - name: Upload to Hub
+        env:
+          HUB_URL: ${{ secrets.HUB_URL }}
+          HUB_TOKEN: ${{ secrets.HUB_TOKEN }}
+        run: |
+          PLUGIN="${{ steps.plugin.outputs.name }}"
+          TARGET="${{ matrix.target }}"
+          ARTIFACT="${PLUGIN}/target/release/lib${PLUGIN}${{ matrix.ext }}"
+          mkdir -p dist
+          cp "$ARTIFACT" dist/
+          cp "${PLUGIN}/plugin.toml" dist/
+          cd dist && tar czf "../${PLUGIN}-${TARGET}.tar.gz" .
+          cd ..
+          curl -X POST "${HUB_URL}/api/plugins/upload?plugin=${PLUGIN}&platform=${TARGET}" \
+            -H "Authorization: Bearer ${HUB_TOKEN}" \
+            -F "file=@${PLUGIN}-${TARGET}.tar.gz"

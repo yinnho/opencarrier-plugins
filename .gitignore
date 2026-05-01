@@ -1,0 +1,10 @@
+# Build
+target/
+**/target/
+**/*.rs.bk
+
+# Lock files (each plugin manages its own)
+**/Cargo.lock
+
+# OS
+.DS_Store
