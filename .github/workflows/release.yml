@@ -22,42 +22,49 @@ jobs:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             ext: .so
+            platform: linux-x86_64
           - target: aarch64-apple-darwin
             os: macos-latest
             ext: .dylib
+            platform: macos-aarch64
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Determine plugin name
+      - name: Determine plugin name and version
         id: plugin
         run: |
           if [ -n "${{ github.event.inputs.plugin }}" ]; then
             echo "name=${{ github.event.inputs.plugin }}" >> "$GITHUB_OUTPUT"
           else
-            # 从 tag 解析: wecom-v1.0.0 → wecom
             TAG="${GITHUB_REF#refs/tags/}"
-            PLUGIN="${TAG%-v*}"
-            echo "name=$PLUGIN" >> "$GITHUB_OUTPUT"
+            echo "name=${TAG%-v*}" >> "$GITHUB_OUTPUT"
           fi
+          # Read version from plugin.toml
+          VERSION=$(grep '^version' "${{ steps.plugin.outputs.name || github.event.inputs.plugin }}/plugin.toml" | head -1 | cut -d'"' -f2)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build
         working-directory: ${{ steps.plugin.outputs.name }}
         run: cargo build --release
 
-      - name: Upload to Hub
+      - name: Package and Upload
         env:
           HUB_URL: ${{ secrets.HUB_URL }}
           HUB_TOKEN: ${{ secrets.HUB_TOKEN }}
         run: |
           PLUGIN="${{ steps.plugin.outputs.name }}"
-          TARGET="${{ matrix.target }}"
+          VERSION="${{ steps.plugin.outputs.version }}"
+          PLATFORM="${{ matrix.platform }}"
           ARTIFACT="${PLUGIN}/target/release/lib${PLUGIN}${{ matrix.ext }}"
+
           mkdir -p dist
           cp "$ARTIFACT" dist/
           cp "${PLUGIN}/plugin.toml" dist/
-          cd dist && tar czf "../${PLUGIN}-${TARGET}.tar.gz" .
+          cd dist && tar czf "../${PLUGIN}-${PLATFORM}.tar.gz" .
           cd ..
-          curl -X POST "${HUB_URL}/api/plugins/upload?plugin=${PLUGIN}&platform=${TARGET}" \
+
+          curl -X POST "${HUB_URL}/api/plugins/${PLUGIN}/binary?platform=${PLATFORM}&version=${VERSION}" \
             -H "Authorization: Bearer ${HUB_TOKEN}" \
-            -F "file=@${PLUGIN}-${TARGET}.tar.gz"
+            -H "Content-Type: application/octet-stream" \
+            --data-binary "@${PLUGIN}-${PLATFORM}.tar.gz"
