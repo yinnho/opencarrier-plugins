@@ -14,6 +14,11 @@ fn ilink_headers(bot_token: Option<&str>) -> HeaderMap {
     let mut h = HeaderMap::new();
     h.insert("Content-Type", "application/json".parse().unwrap());
     h.insert("AuthorizationType", "ilink_bot_token".parse().unwrap());
+    h.insert("iLink-App-Id", "bot".parse().unwrap());
+
+    // Client version: (major << 16) | (minor << 8) | patch
+    let client_ver = ((1u32 << 16) | (0 << 8) | 2).to_string();
+    h.insert("iLink-App-ClientVersion", client_ver.parse().unwrap());
 
     // X-WECHAT-UIN: random uint32 -> decimal string -> base64
     let uin = rand::thread_rng().gen::<u32>();
@@ -33,7 +38,15 @@ fn ilink_headers(bot_token: Option<&str>) -> HeaderMap {
 ///
 /// No auth required. Returns QR code for WeChat scanning.
 pub async fn get_bot_qrcode(http: &Client) -> Result<QrCodeResponse, String> {
-    let url = format!("{ILINK_API_BASE}/ilink/bot/get_bot_qrcode?bot_type={BOT_TYPE}");
+    get_bot_qrcode_with_base(http, ILINK_API_BASE).await
+}
+
+/// GET `<base>/ilink/bot/get_bot_qrcode?bot_type=3` with custom base URL.
+pub async fn get_bot_qrcode_with_base(
+    http: &Client,
+    base_url: &str,
+) -> Result<QrCodeResponse, String> {
+    let url = format!("{base_url}/ilink/bot/get_bot_qrcode?bot_type={BOT_TYPE}");
     let resp = http
         .get(&url)
         .send()
@@ -51,12 +64,16 @@ pub async fn get_bot_qrcode(http: &Client) -> Result<QrCodeResponse, String> {
         .map_err(|e| format!("get_bot_qrcode parse error: {e}"))
 }
 
-/// GET `/ilink/bot/get_qrcode_status?qrcode=xxx`
+/// GET `<base>/ilink/bot/get_qrcode_status?qrcode=xxx`
 ///
 /// No auth required. Long-polls for scan status (server holds up to 35s).
-pub async fn get_qrcode_status(http: &Client, qrcode: &str) -> Result<QrCodeStatusResponse, String> {
+pub async fn get_qrcode_status(
+    http: &Client,
+    base_url: &str,
+    qrcode: &str,
+) -> Result<QrCodeStatusResponse, String> {
     let url = format!(
-        "{ILINK_API_BASE}/ilink/bot/get_qrcode_status?qrcode={}",
+        "{base_url}/ilink/bot/get_qrcode_status?qrcode={}",
         urlencoding::encode(qrcode)
     );
     let resp = http

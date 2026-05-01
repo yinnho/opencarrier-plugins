@@ -104,6 +104,8 @@ pub struct QrCodeStatusResponse {
     pub ilink_bot_id: Option<String>,
     /// The WeChat user ID who scanned the QR code.
     pub ilink_user_id: Option<String>,
+    /// Present when status == "scaned_but_redirect" (IDC redirect host).
+    pub redirect_host: Option<String>,
 }
 
 // ---------------------------------------------------------------------------

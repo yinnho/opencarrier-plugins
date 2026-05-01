@@ -1,7 +1,7 @@
 [plugin]
 name = "xiaohongshu"
 version = "0.1.0"
-abi_version = 1
+abi_version = 2
 description = "Xiaohongshu Creator API tools via cookie auth"
 author = "Yinnhoo"
 

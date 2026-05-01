@@ -1,7 +1,7 @@
 [plugin]
 name = "bilibili"
 version = "0.1.0"
-abi_version = 1
+abi_version = 2
 description = "Bilibili platform tools via REST API"
 author = "Yinnhoo"
 

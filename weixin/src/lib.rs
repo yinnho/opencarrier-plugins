@@ -12,8 +12,11 @@ use opencarrier_plugin_sdk::{Plugin, PluginConfig, PluginContext, PluginError};
 use token::WEIXIN_STATE;
 
 mod api;
+mod auth;
 mod channel;
+mod crypto;
 mod token;
+mod tools;
 mod types;
 
 // ---------------------------------------------------------------------------
@@ -27,13 +30,12 @@ impl Plugin for WeixinPlugin {
     const VERSION: &'static str = "0.1.0";
 
     fn new(_config: PluginConfig, _ctx: PluginContext) -> Result<Self, PluginError> {
-        // Load persisted tokens from disk (non-expired ones only)
         let token_dir = WEIXIN_STATE.token_dir.clone();
         WEIXIN_STATE.load_from_dir(&token_dir);
 
         let active = WEIXIN_STATE.active_tenant_names();
         if active.is_empty() {
-            tracing::info!("WeChat iLink plugin loaded (no active tenants, bind via Dashboard QR scan)");
+            tracing::info!("WeChat iLink plugin loaded (no active tenants, use weixin_qr_login tool to link)");
         } else {
             tracing::info!(
                 tenants = ?active,
@@ -56,7 +58,11 @@ impl Plugin for WeixinPlugin {
     }
 
     fn tools(&self) -> Vec<Box<dyn opencarrier_plugin_sdk::ToolProvider>> {
-        vec![]
+        vec![
+            Box::new(tools::WeixinQrLoginTool),
+            Box::new(tools::WeixinSendMessageTool),
+            Box::new(tools::WeixinStatusTool),
+        ]
     }
 }
 

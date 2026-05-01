@@ -1,7 +1,7 @@
 [plugin]
 name = "wecom"
 version = "1.0.0"
-abi_version = 1
+abi_version = 2
 description = "WeChat Work (WeCom) channel and tools via MCP protocol"
 author = "Yinnhoo"
 

@@ -1,7 +1,7 @@
 [plugin]
 name = "twitter"
 version = "0.1.0"
-abi_version = 1
+abi_version = 2
 description = "Twitter/X platform tools via GraphQL API"
 author = "Yinnhoo"
 

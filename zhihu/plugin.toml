@@ -1,7 +1,7 @@
 [plugin]
 name = "zhihu"
 version = "0.1.0"
-abi_version = 1
+abi_version = 2
 description = "Zhihu platform tools via REST API"
 author = "Yinnhoo"
 

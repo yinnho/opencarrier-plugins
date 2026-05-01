@@ -1,10 +1,25 @@
 [plugin]
 name = "weixin"
 version = "0.1.0"
-abi_version = 1
+abi_version = 2
 description = "WeChat personal account (iLink) channel plugin"
 author = "Yinnhoo"
 
 [[channels]]
 channel_type = "weixin"
 name = "WeChat iLink"
+
+[[tools]]
+name = "weixin_qr_login"
+description = "Trigger WeChat iLink QR code login for linking a personal WeChat account"
+parameters_json = '{"type":"object","properties":{"tenant_name":{"type":"string","description":"Name for this WeChat account"}},"required":["tenant_name"]}'
+
+[[tools]]
+name = "weixin_send_message"
+description = "Send a text message to a WeChat user via iLink"
+parameters_json = '{"type":"object","properties":{"tenant_name":{"type":"string"},"user_id":{"type":"string"},"text":{"type":"string"}},"required":["tenant_name","user_id","text"]}'
+
+[[tools]]
+name = "weixin_status"
+description = "Show status of all linked WeChat accounts"
+parameters_json = '{"type":"object","properties":{}}'
